@@ -346,8 +346,10 @@ document.getElementById('newg').addEventListener('click',()=>{
 // ---------- Modo online sin cuentas: conexión directa entre navegadores (PeerJS). Quien crea la sala guarda la partida. ----------
 let net=null,peer=null,conns=[],hostConn=null,isHost=false,seats=[],myName='',myTok=0,seatT=null,dbState='cargando',ghost=null;
 const NK='gran-juego-alcala-sala',CK='gran-juego-alcala-id',PFX='gran-juego-alcala-v1-';
-let uid=null;try{uid=localStorage.getItem(CK)}catch(e){}
-if(!uid){uid='c'+Math.random().toString(36).slice(2,12);try{localStorage.setItem(CK,uid)}catch(e){}}
+let uid=null;try{uid=sessionStorage.getItem(CK)}catch(e){}
+if(!uid){uid='c'+Math.random().toString(36).slice(2,12);try{sessionStorage.setItem(CK,uid)}catch(e){}}
+const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+let hostReady=false;
 const myIdx=()=>s&&s.P?s.P.findIndex(P=>P.uid===uid):-1;
 const bcast=m=>conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});
 const hostSave=()=>{try{localStorage.setItem(PFX+net.code,JSON.stringify({s,seats}))}catch(e){}};
@@ -361,7 +363,7 @@ const online=()=>{let inner;
  return `<div class="onl"><h3>Jugar online</h3>${inner}</div>`};
 const lobby=()=>{const me=seats.find(x=>x.id===uid);
  return `${ill('sm')}<div class="cin"><p>Código de la sala</p><div class="code">${esc(net.code)}</div>
- <p>Pásaselo a tus amigos: abren esta misma web, pulsan Unirme y escriben el código.${isHost?' Deja esta pestaña abierta mientras dure la partida.':''}</p>
+ <p>Pásaselo a tus amigos: abren esta misma web, pulsan Unirme y escriben el código.${isHost?' Deja esta pestaña abierta mientras dure la partida.':''}</p><p class="wait">${isHost?(hostReady?'Sala lista: ya pueden entrar.':'Abriendo la sala… espera a que ponga «Sala lista».'):''}</p>
  <div>${seats.slice(0,6).map(x=>`<div class="seat">${tk((x.tok|0)%6)}${esc(x.name||'Jugador')}${x.id===uid?' (tú)':''}${x.id===ghost?' · crea la sala':''}</div>`).join('')||'<p>Conectando…</p>'}</div>
  ${me?`<div class="prow"><input id="myname" value="${esc(myName)}" maxlength="16" aria-label="Tu nombre"><div class="tsel">${TOK.map((tt,j)=>`<button class="tb${j===myTok?' on':''}" data-mt="${j}" aria-label="Ficha ${tt.n}" style="background:${tt.c}"><svg viewBox="0 0 24 24">${TS[j]}</svg></button>`).join('')}</div></div>`:''}
  ${seats.length>6?'<p>Solo juegan los 6 primeros en entrar.</p>':''}
@@ -375,34 +377,35 @@ const onHostData=(c,m)=>{if(!m||typeof m!=='object')return;
  if(m.t==='hello'){c._pid=String(m.id||'').slice(0,40);if(!(s&&s.P))seatSet(c._pid,m.name,m.tok);pushAll();if(s&&s.P)c.send({t:'state',s});render();return}
  if(m.t==='act'&&s&&s.P){const p=s.P.findIndex(P=>P.uid===c._pid);if(p<0){c.send({t:'err',m:'Estás mirando la partida'});return}
   const a=m.a||{};const e=E.act(s,p,a);if(e){c.send({t:'err',m:e});return}if(a.t==='roll')anim=true;pushAll();render()}};
-const startHost=(code,saved)=>{stopNet();isHost=true;ghost=uid;net={code};seats=saved&&saved.seats||[];s=saved&&saved.s||{phase:'setup'};
+const startHost=(code,saved)=>{stopNet();hostReady=false;isHost=true;ghost=uid;net={code};seats=saved&&saved.seats||[];s=saved&&saved.s||{phase:'setup'};
  if(!seats.find(x=>x.id===uid))seatSet(uid,myName,myTok);
  peer=new Peer(PFX+code,peerOpts);
- peer.on('open',()=>{try{localStorage.setItem(NK,JSON.stringify({code,host:true}))}catch(e){}hostSave();render()});
+ peer.on('open',()=>{hostReady=true;SS.set(NK,JSON.stringify({code,host:true}));hostSave();render()});
+ peer.on('disconnected',()=>{hostReady=false;render();setTimeout(()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}},1500)});
  peer.on('connection',c=>{c.on('open',()=>{conns.push(c)});c.on('data',m=>onHostData(c,m));c.on('close',()=>{conns=conns.filter(x=>x!==c);if(!(s&&s.P)&&c._pid){seats=seats.filter(x=>x.id!==c._pid);pushAll();render()}})});
  peer.on('error',e=>{if(e.type==='unavailable-id'){if(saved){toast('Recuperando la sala…');setTimeout(()=>startHost(code,saved),4000)}else{toast('Ese código ya existe, creo otro');mkRoom()}}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')toast('Problema de conexión con el servidor de salas')});
  render()};
-const joinRoom=(code,quiet)=>{stopNet();isHost=false;net={code};seats=[];ghost=null;s={phase:'setup'};render();
+const joinRoom=(code,quiet,tries=0)=>{stopNet();isHost=false;net={code};seats=[];ghost=null;s={phase:'setup'};render();
  peer=new Peer(peerOpts);
  peer.on('open',()=>{const c=peer.connect(PFX+code,{reliable:true});hostConn=c;
-  const timer=setTimeout(()=>{if(!c.open){toast('No encuentro esa sala. ¿Está abierta la pestaña de quien la creó?');if(!quiet)leaveRoom()}},10000);
-  c.on('open',()=>{clearTimeout(timer);try{localStorage.setItem(NK,JSON.stringify({code,host:false}))}catch(e){}c.send({t:'hello',id:uid,name:myName,tok:myTok})});
+  const timer=setTimeout(()=>{if(!c.open&&net&&net.code===code){toast('La sala no responde. Reintentando…');joinRoom(code,quiet,tries+1)}},10000);
+  c.on('open',()=>{clearTimeout(timer);SS.set(NK,JSON.stringify({code,host:false}));c.send({t:'hello',id:uid,name:myName,tok:myTok})});
   c.on('data',m=>{if(!m||typeof m!=='object')return;
    if(m.t==='lobby'){seats=Array.isArray(m.seats)?m.seats:[];ghost=seats[0]&&seats[0].id;const me=seats.find(x=>x.id===uid);if(me&&!(document.activeElement&&document.activeElement.id==='myname')){myName=me.name;myTok=me.tok|0}
     if(s&&s.P)s={phase:'setup'};if(document.activeElement&&document.activeElement.id==='myname')return;render()}
    else if(m.t==='state'&&m.s&&Array.isArray(m.s.P)){const prev=s&&s.seq;s=m.s;if(prev!==s.seq&&/ saca \d/.test((s.log||[]).slice(-5).join('|')))anim=true;render()}
    else if(m.t==='err')toast(String(m.m||'No se pudo'))});
   c.on('close',()=>{if(net&&!isHost){toast('Se cortó la conexión con la sala. Reintentando…');setTimeout(()=>{if(net&&!isHost)joinRoom(net.code,true)},3000)}})});
- peer.on('error',e=>{if(e.type==='peer-unavailable'){toast('No hay ninguna sala abierta con ese código');if(!quiet)leaveRoom();else setTimeout(()=>{if(net&&!isHost)joinRoom(code,true)},5000)}})};
+ peer.on('error',e=>{if(e.type==='peer-unavailable'){if(tries<4||quiet){toast('Buscando la sala '+code+'…');setTimeout(()=>{if(net&&!isHost&&net.code===code)joinRoom(code,quiet,tries+1)},2500)}else{toast('No encuentro la sala '+code+'. Comprueba el código y que quien la creó tenga su pestaña abierta y ponga «Sala lista».');leaveRoom()}}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){toast('Problema de conexión. Reintentando…');setTimeout(()=>{if(net&&!isHost&&net.code===code)joinRoom(code,quiet,tries+1)},3000)}})};
 const mkRoom=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let code='';for(let k=0;k<5;k++)code+=A[Math.floor(Math.random()*A.length)];
  const prev=load();if(!myName)myName=(prev&&prev.setup&&prev.setup[0]&&prev.setup[0].name)||'Jugador 1';startHost(code,null)};
 const netStart=()=>{if(!isHost)return;const pl=seats.slice(0,6);if(pl.length<2){toast('Hacen falta al menos 2 jugadores');return}
  const taken=new Set(),toks=pl.map(x=>{let t=(x.tok|0)%6;if(taken.has(t))t=[0,1,2,3,4,5].find(j=>!taken.has(j));taken.add(t);return t});
  s=E.newGame(pl.map((x,k)=>({name:x.name||'Jugador '+(k+1),tok:toks[k]})));s.P.forEach((P,k)=>P.uid=pl[k].id);sel=null;commit()};
-const leaveRoom=()=>{if(isHost&&net){try{localStorage.removeItem(PFX+net.code)}catch(e){}}stopNet();net=null;isHost=false;try{localStorage.removeItem(NK)}catch(e){}
+const leaveRoom=()=>{if(isHost&&net){try{localStorage.removeItem(PFX+net.code)}catch(e){}}stopNet();net=null;isHost=false;SS.del(NK)
  s=load();if(!s||!s.phase||(s.phase==='setup'&&!s.setup))s=setupState();sel=null;render()};
 const bootNet=(tries=0)=>{if(window.Peer){dbState='ok';if(s&&!net)render();
-  let r=null;try{r=JSON.parse(localStorage.getItem(NK))}catch(e){}
+  let r=null;try{r=JSON.parse(SS.get(NK))}catch(e){}
   if(r&&r.code){if(r.host){let sv=null;try{sv=JSON.parse(localStorage.getItem(PFX+r.code))}catch(e){}const me=sv&&sv.seats&&sv.seats.find(x=>x.id===uid);if(me){myName=me.name;myTok=me.tok|0}startHost(r.code,sv||{})}else joinRoom(r.code,true)}return}
  if(tries>40){dbState='no';if(s)render();return}setTimeout(()=>bootNet(tries+1),250)};
 setTimeout(bootNet,0);
