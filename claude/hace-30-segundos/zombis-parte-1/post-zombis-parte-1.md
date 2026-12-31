@@ -32,7 +32,7 @@ Un millón de zombis, un pueblo y un muro a medias. Solo queda un hombre para de
 
 ## Lista antes de exportar
 1. La primera frase deja una pregunta abierta: a medias; plantea el peligro, pero no hace una pregunta.
-2. El primer fotograma se mueve y se entiende sin sonido: sí, aunque el título entra creciendo y en el fotograma 0 sale cortado por la izquierda.
+2. El primer fotograma se mueve y se entiende sin sonido: sí; zombi y título completos en el fotograma 0. En los fotogramas 1 y 2 el título crece y roza el borde izquierdo menos de una décima.
 3. Mito en rojo antes del s 3: no aplica, es ficción.
 4. Una sola idea, con dos fuentes: una sola idea; ficción, sin datos.
 5. Comparación cotidiana: no aplica.
@@ -41,7 +41,7 @@ Un millón de zombis, un pueblo y un muro a medias. Solo queda un hombre para de
 8. Respuesta tarde con las palabras del principio: no; queda abierto para el capítulo 2.
 9. Pregunta final 3 s en pantalla con «mándaselo…»: la pregunta «¿A quién metemos?» sí; «mándaselo» va antes, en el s 28,5.
 10. Último fotograma igual al primero: sí, vuelve al zombi y los contadores a 0.
-11. Texto en la zona segura: dentro de los márgenes según la lista de la versión 2, pero los contadores tapan los ojos del zombi y el texto final, la cara del gigante.
+11. Texto en la zona segura: dentro de los márgenes según la lista de la versión 2, pero los contadores tapan a ratos los ojos del zombi en el primer segundo y medio, y el texto final, la cara del gigante.
 12. Cifras en pantalla iguales a la voz: sí (1.000.000, 1/100.000, y 1, 1, 1 y 10).
 
-Nota: hecho sobre la versión de 41 s. Si se sube otra versión, hay que revisar la duración, el guion y la lista.
+Nota: revisado sobre la versión de 41 s, la que se va a subir.
