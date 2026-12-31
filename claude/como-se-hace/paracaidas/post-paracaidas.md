@@ -1,6 +1,6 @@
 # Ep sin número · La primera vez que salté en paracaídas (salto, paracaídas roto, caída y «salías tú»)
 
-Vídeo: `como-se-hace-paracaidas.mp4` · 12,6 s · 1080x1920 · 25 MB · 30 fps · voz Rodrigo (ElevenLabs). El mismo archivo para TikTok y YouTube (hora sin fijar).
+Vídeo: `como-se-hace-paracaidas-v2.mp4` · 12,6 s · 1080x1920 · 25 MB · 30 fps · voz Rodrigo (ElevenLabs). El mismo archivo para TikTok y YouTube (hora sin fijar).
 
 ## YouTube Shorts
 **Título:** La primera vez que salté en paracaídas… 🪂❤️
