@@ -306,31 +306,34 @@ def avion(B):
     for y in (Y0, Y1): s.tubo([(X0, y, -.35), (X1 - .05, y, .13)], .035, B["metal"], 8)
     o.append(biselar(poner(s.mesh()), .012, 1)); return o
 
-def cable(B):
-    """Plano 2: anilla roja, cable y mochila."""
-    r = random.Random(4); partes = {}
-    def trozo(n, z0, z1):
-        p = Pieza(n); q = 72; vs, fs = [], []; M = 190
-        for i in range(M + 1):
-            z = lerp(z0, z1, i / M)
-            for j in range(q): g = 2 * math.pi * j / q; w = .105 * (1 + .03 * math.sin(z * 40 + 2 * g)); vs.append((w * math.cos(g), w * math.sin(g) * .8, z))
-        for i in range(M):
-            for j in range(q): a = math.sin(2 * math.pi * j / q + lerp(z0, z1, i / M) * 7); p_m = "cinta" if a > .55 else "rojo"; p.add([vs[i * q + j], vs[i * q + (j + 1) % q], vs[(i + 1) * q + (j + 1) % q], vs[(i + 1) * q + j]], [(0, 1, 2, 3)], B[p_m])
-        o = poner(p.mesh(True)); return o
-    partes["arriba"] = trozo("arriba", 0, 2.2); partes["abajo"] = trozo("abajo", -.95, 0)
-    for lado in (1, -1):
-        p = Pieza("fibras")
-        for i in range(46):
-            g = r.random() * 6.28; a = .09 * math.sqrt(r.random()); x, y = a * math.cos(g), a * math.sin(g); l = r.uniform(.10, .22); ab = r.uniform(1.1, 2.6)
-            p.tubo(curva([(x, y, .03 * lado), (x * (1 + ab) * .8, y * (1 + ab) * .8, -lado * l * .5), (x * ab + r.gauss(0, .015), y * ab, -lado * l)], 3), [.011, .010, .009, .008, .006, .005, .002], B["fibra"], 5)
-        o = poner(p.mesh(True)); o.parent = partes["arriba" if lado == 1 else "abajo"]; partes["f%d" % lado] = o
-    a = Pieza("anilla"); a.tubo([(0, 0, -.93), (0, 0, -1.06)], .05, B["metal"], 12); a.tubo([(.0 + .20 * math.cos(g) * 1.25, 0, -1.26 + .20 * math.sin(g)) for g in np.linspace(0, 2 * math.pi, 33)], .042, B["rojo"], 12); poner(a.mesh(True), padre=partes["abajo"])
-    m = Pieza("puño"); pi = B["piel"]
-    for i in range(4): x = -.155 + i * .103; m.tubo(curva([(x, .10, -1.44), (x, -.03, -1.36), (x, -.095, -1.43), (x, -.06, -1.53), (x, .05, -1.53)], 4), .054, pi, 12); m.bola((x, .05, -1.53), .054, pi, 8)
-    m.bola((0, .10, -1.60), .20, pi, 14, (1.15, .7, .95)); m.capsula((-.20, .04, -1.62), (-.10, -.13, -1.53), .062, .050, pi); alisar(poner(m.mesh(True), padre=partes["abajo"]), .016, 5)
-    m = Pieza("manga"); m.tubo(curva([(0, .10, -1.72), (.02, .16, -2.1), (.05, .3, -2.8)], 8), [.19, .20, .20, .21, .21, .22, .22, .23, .23, .24, .24, .25, .25, .26, .26, .27, .27], B["mono"], 24); m.tubo([(0, .095, -1.70), (0, .11, -1.80)], .20, B["mono2"], 24); poner(m.mesh(True), padre=partes["abajo"])
-    b = Pieza("mochila_g"); b.caja((0, .25, 1.75), (1.9, .9, 1.5), B["marino"]); o = biselar(poner(b.mesh(True)), .16, 5); c = Pieza("ojal"); c.tubo([(.15 * math.cos(g), -.215, 1.18 + .15 * math.sin(g)) for g in np.linspace(0, 6.284, 30)], .032, B["metal"], 10); c.caja((0, -.2, 1.62), (1.5, .03, .10), B["cinta"]); c.caja((0, -.2, 2.0), (1.5, .03, .10), B["cinta"]); oj = poner(c.mesh(True))
-    return partes, [o, oj]
+class Campana:
+    """Paracaídas redondo en dos mitades: se hincha, se raja por el centro y cada mitad sale volando con sus cuerdas."""
+    G, H, NL = 48, 22, 7
+    def __init__(s, B):
+        s.o, s.l = {}, {}; r = random.Random(3); s.z = [0] + [r.uniform(.05, .17) * (1 if i % 2 else -1) for i in range(1, s.H + 1)]
+        for k in (-1, 1):
+            G, H = s.G, s.H; fs = [(j * (G + 1) + i, j * (G + 1) + i + 1, (j + 1) * (G + 1) + i + 1, (j + 1) * (G + 1) + i) for j in range(H) for i in range(G)]
+            o = poner(malla("campana", [(0, 0, 0)] * ((G + 1) * (H + 1)), fs, [B["lona_r"], B["lona_b"], B["lona_a"]], [(i // 8 + (0 if k > 0 else 1)) % 3 for j in range(H) for i in range(G)], True)); s.o[k] = o
+            m = 9; s.l[k] = [poner(malla("cuerda", [(0, 0, 0)] * (m * 5), [(i * 5 + j, i * 5 + (j + 1) % 5, (i + 1) * 5 + (j + 1) % 5, (i + 1) * 5 + j) for i in range(m - 1) for j in range(5)], [B["fibra"]], suave=True)) for _ in range(s.NL)]
+    def objetos(s): return list(s.o.values()) + s.l[-1] + s.l[1]
+    def pose(s, t, hombro):
+        ab = suav(1.80, 2.06, t) * (1 + .16 * math.sin(max(0, t - 2.0) * 21) * math.exp(-max(0, t - 2.0) * 7)); d = max(0, t - 2.52); raja = suav(2.36, 2.52, t); R0 = 1.42
+        for k in (-1, 1):
+            vs = []; giro = Ma.Rotation(k * (.05 * raja + 2.3 * d), 3, "Y") @ Ma.Rotation(1.2 * d, 3, "Z"); piv = Ve((0, 0, 2.55)); mov = Ve((k * (.05 * raja + 2.0 * d), .6 * d, 2.2 * d + 9 * d * d)); arr = min(1, d * 3.5)
+            def punto(u, v):
+                j = v * s.H; i0 = min(s.H - 1, int(j)); zz = lerp(s.z[i0], s.z[i0 + 1], j - i0); f0, f1, pico = -math.pi / 2, math.pi / 2, zz * (1 - u) ** 9 - zz * .8 * u ** 9
+                f = lerp(f0, f1, u) if k > 0 else lerp(f0, f1 - 2 * math.pi, u); f += pico; a_ = v * 1.42; go = abs(math.sin(u * math.pi * 3))
+                r = R0 * ab * math.sin(a_) * (.90 + .13 * go) + .02; z = 2.10 + 1.05 * math.cos(a_) * (1.5 - .5 * ab) - .10 * (1 - go) * v - (1 - ab) * .6 * v
+                p = Ve((r * math.cos(f), r * math.sin(f), z)); n = noise.noise_vector(Ve((u * 5 + t * 5, v * 4 - t * 7, k * 3)))
+                p = p + n * (.03 + .42 * arr * (.3 + v)) + n * .12 * (1 - min(1, ab)); return hombro + piv + giro @ (p - piv) + mov
+            for j in range(s.H + 1):
+                for i in range(s.G + 1): vs += tuple(punto(i / s.G, j / s.H))
+            s.o[k].data.vertices.foreach_set("co", vs); s.o[k].data.update()
+            for i, c in enumerate(s.l[k]):
+                e = punto((i + .5) / s.NL, 1.0); b0 = hombro + Ve((k * .13, .10, .56)); lib = min(1, d * 6); b = b0.lerp(e + Ve((k * .3 * math.sin(i * 2 + t * 9), .2, -1.1 + .3 * math.sin(i * 1.7 + t * 11))), lib); med = b.lerp(e, .5) + Ve((math.sin(t * 17 + i) * .16, 0, 0)) * lib; pts = [b * (1 - q) ** 2 + med * 2 * q * (1 - q) + e * q * q for q in np.linspace(0, 1, 9)]; w = []
+                for x in pts:
+                    for g in range(5): w += (x.x + .011 * math.cos(g * 1.2566), x.y + .011 * math.sin(g * 1.2566), x.z)
+                c.data.vertices.foreach_set("co", w); c.data.update()
 
 def prado(B):
     n = 80; vs = []; o = []
@@ -391,7 +394,7 @@ def montar():
     for n in B["piedra_l"].node_tree.nodes:
         if n.type == "MAP_RANGE": n.inputs[1].default_value = 5; n.inputs[2].default_value = 170
     E.cielo(); bpy.context.scene.world.cycles.sampling_method = "NONE"; cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); E.C.objects.link(cam); cd.sensor_fit = "VERTICAL"; cd.sensor_height = 24; cd.clip_start = .03; cd.clip_end = 1200; cam.rotation_mode = "QUATERNION"; bpy.context.scene.camera = cam
-    q = dict(cam=cam, per=Persona(B)); q["valle"] = valle(B); q["avion"] = avion(B); gr = vacio("avion_g"); [setattr(o, "parent", gr) for o in q["avion"]]; q["avion_g"] = gr; q["avion"].append(gr); q["cable"], ex = cable(B); q["cable_o"] = [x for o in q["cable"].values() for x in [o] + list(o.children_recursive)] + ex
+    q = dict(cam=cam, per=Persona(B)); q["valle"] = valle(B); q["avion"] = avion(B); gr = vacio("avion_g"); [setattr(o, "parent", gr) for o in q["avion"]]; q["avion_g"] = gr; q["avion"].append(gr); q["campana"] = Campana(B)
     q["prado"] = prado(B); r = random.Random(6); q["nubes"] = []; ms = [nube(B, i) for i in range(4)]; q["base_nubes"] = ms
     for i in range(46):
         g = r.uniform(.1, math.pi - .1); d = r.uniform(45, 230); o = poner(ms[i % 4].data, (d * math.cos(g) * 1.1, d * math.sin(g), r.uniform(-48, 26) - d * .05), (0, 0, r.random() * 6)); e = r.uniform(1.1, 3.2) * (.6 + d / 160); o.scale = (e, e, e * .7); q["nubes"].append((o, ms[i % 4]))
@@ -435,12 +438,14 @@ def cuadro(q, t):
         mirar(cam, (2.75 + .08 * t, -4.75 + .16 * t, 1.85 - .3 * s), (1.72 + .75 * s, 0, 1.40 - .55 * s), 31, -.03 + .05 * s)
         P["punta"] = {k: (k * .25, -1, 0) for k in (-1, 1)}
     elif pl == 2:
-        c = q["cable"]; roto = 2.70; te = suav(1.95, 2.7, t); dt = max(0, t - roto); tm = math.sin(t * 75) * .010 * te * (dt == 0); z = Ve((0, 0, 0)); c["arriba"].rotation_mode = c["abajo"].rotation_mode = "XYZ"
-        c["arriba"].location = (tm, 0, .03 + .035 * te + min(.30, 3.2 * dt)); c["arriba"].rotation_euler = (0, .05 * te + .28 * math.sin(dt * 26) * math.exp(-dt * 4) * (dt > 0), 0)
-        c["abajo"].location = (-tm + .5 * dt, -.3 * dt, -.03 - .055 * te - .6 * dt - 9 * dt * dt); c["abajo"].rotation_euler = (0, .05 * te - 1.8 * dt, 0)
-        for k in (1, -1): e = lerp(.35, 1.05, te); c["f%d" % k].scale = (e, e, lerp(.3, 1, te) * (1.35 if dt else 1))
-        mirar(cam, (.55 - .10 * te, -4.7 + .35 * te, .05 + tm * .5), (.04, 0, -.10 - .12 * suav(2.7, 3.0, t)), 31, .05)
-        pe.raiz.location = (0, 0, -60); P.update(mano={k: (k * .5, 0, 0) for k in (-1, 1)}, codo={k: (k, 1, 0) for k in (-1, 1)}, pie={k: (k * .1, 0, -.7) for k in (-1, 1)}, rod={k: (0, -1, 0) for k in (-1, 1)})
+        d = max(0, t - 2.52); ti = math.sin(max(0, t - 1.98) * 13) * math.exp(-max(0, t - 1.98) * 5) * (t > 1.98); al = suav(2.05, 2.2, t) * (1 - suav(2.44, 2.52, t)); su = suav(2.44, 2.56, t)
+        pe.raiz.location = (.03 * math.sin(t * 6), 0, .16 * ti - .9 * d * d); pe.raiz.rotation_quaternion = eul(.10 * ti + .25 * d, .07 * math.sin(t * 7) + .5 * d * d, .10).to_quaternion(); P.update(mano={}, codo={}, pie={}, rod={})
+        for k in (-1, 1):
+            f = d * 30 + k; P["mano"][k] = (k * lerp(.30, .56, su), -.10 + .10 * math.sin(f) * su, lerp(1.02, .88, su) + .12 * math.cos(f * .9) * su); P["codo"][k] = (k * .9, -.1, .5); P["dedos"][k] = (k * .35 * su, 0, 1); P["palma"][k] = (0, -1, 0)
+            P["pie"][k] = (k * (.12 + .08 * su), -.06 - .10 * ti + .20 * math.sin(d * 22 + k * 1.5) * su, -.70); P["rod"][k] = (k * .2, -1, -.4)
+        P["cab"] = eul(.10 * al - .30 * su, .10 * al, .05 * math.sin(t * 5)); P["mira"] = (0, -.05 * al); P["boca"] = (.95 * su, .25 + .75 * su) if su > .05 else (0, 0); P["sonrisa"] = 1.15 if su <= .05 else 0; P["ceja"] = {k: (.012 + .024 * su, -.05 - .25 * su) for k in (-1, 1)}; P["cierre"] = {k: .85 * al - .25 * su for k in (-1, 1)}
+        q["campana"].pose(t, Ve(pe.raiz.location)); ac = suav(2.5, 3.03, t); mirar(cam, Ve((.5, -7.2, .5)).lerp(Ve((.3, -5.0, .55)), ac), Ve((.02, 0, 1.36)).lerp(Ve((0, 0, .98)), ac), 31, .03 + .05 * math.sin(d * 30) * math.exp(-d * 6))
+        for o in q["veloces"]: o.location.z = (o["z0"] + 9 * (t - T3) + 14) % 40 - 14
     elif pl == 3:
         u = t - T3; pe.raiz.location = (.04 * math.sin(u * 5), 0, 0); gi = .10 * math.sin(u * 3.1); pe.raiz.rotation_quaternion = (eul(0, math.pi + gi, 0) @ eul(.12, 0, 0)).to_quaternion()
         for k in (-1, 1):
@@ -468,14 +473,14 @@ def cuadro(q, t):
             if d > 0: e = o["e"] * suav(0, .3, d) * (1 - suav(2.7, 3.2, d)); o.location = (o["x"] + .07 * math.sin(d * 2.4 + o["f"]), o["y"], .72 + .42 * d + .1 * o["y"]); o.rotation_euler = (0, .25 * math.sin(d * 2 + o["f"]), .5 * math.sin(d * 1.6 + o["f"])); o.scale = (max(.001, e),) * 3
         for o in q["polvo"]:
             o.hide_render = u > .75; d = o["v"] * (1 - math.exp(-u * 4)); e = .045 * suav(0, .15, u) * (1 - suav(.3, .75, u)) + 1e-4; o.location = (o["x"] + .5 * d * math.cos(o["g"]), -.38 - .25 * d * abs(math.sin(o["g"])), .04 + .14 * d * o["s"]); o.scale = (e * o["s"] * .6,) * 3
-    sol = next(o for o in bpy.data.objects if o.type == "LIGHT"); sol.rotation_euler = Ve({1: (.50, .72, -.62), 2: (.55, .62, -.60), 3: (.50, .85, -.42), 4: (.52, .55, -.80)}[pl]).to_track_quat("-Z", "Y").to_euler()
+    sol = next(o for o in bpy.data.objects if o.type == "LIGHT"); sol.rotation_euler = Ve({1: (.50, .72, -.62), 2: (.50, .85, -.42), 3: (.50, .85, -.42), 4: (.52, .55, -.80)}[pl]).to_track_quat("-Z", "Y").to_euler()
     pe.pose(P); pe.cab["heridas"].hide_render = pl != 4
     return pl
 
 def grupos(q, pl):
     def v(l, si):
         for o in l: o.hide_render = not si
-    v(q["valle"] + [o for o, _ in q["nubes"]], pl != 4); v(q["avion"], pl in (1, 3)); v(q["cable_o"], pl == 2); v(q["prado"], pl == 4); v(q["per"].objetos(), pl != 2); v(q["veloces"], pl == 3)
+    v(q["valle"] + [o for o, _ in q["nubes"]], pl != 4); v(q["avion"], pl in (1, 3)); v(q["campana"].objetos(), pl == 2); v(q["prado"], pl == 4); v(q["per"].objetos(), True); v(q["veloces"], pl in (2, 3))
     if pl != 4: v(q["cor"] + q["polvo"], False)
 
 def main():
@@ -488,7 +493,7 @@ def main():
     if o.hilos: s.render.threads_mode = "FIXED"; s.render.threads = o.hilos
     s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .22; s.render.image_settings.file_format = "JPEG"; s.render.image_settings.quality = 96
     # objetos y cámara con claves para el desenfoque de movimiento
-    mov = [q["cam"], q["avion_g"], q["per"].raiz, q["cable"]["arriba"], q["cable"]["abajo"]] + q["veloces"]
+    mov = [q["cam"], q["avion_g"], q["per"].raiz] + q["veloces"]
     for f in sorted({g for f in fs for g in (f - 1, f, f + 1)}):
         t = f / FPS; cuadro(q, max(0, t))
         for x in mov:

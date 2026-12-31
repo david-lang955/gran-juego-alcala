@@ -10,7 +10,7 @@ interp = lambda t, p: float(np.interp(t, *zip(*p)))
 # fin del rótulo, altura del centro, líneas de (palabra, segundo en que se ilumina)
 TX = [(0, .64, 400, [[("LA", 0), ("PRIMERA", .16), ("VEZ", .45)]]),
       (.64, 1.85, 390, [[("QUE", .64), ("SALTÉ", .78), ("EN", 1.05)], [("PARACAÍDAS,", 1.14)]]),
-      (1.85, 2.42, 560, [[("LA", 1.85), ("ANILLA", 2.09)]]), (2.42, 3.03, 560, [[("¡SE", 2.42), ("ROMPIÓ!", 2.6)]]),
+      (2.26, 3.03, 830, [[("¡SE", 2.26), ("ROMPIÓ!", 2.46)]]),
       (3.2, 4.12, 400, [[("MIENTRAS", 3.2), ("CAÍA,", 3.64)]]), (4.12, 4.82, 1500, [[("TODA", 4.12), ("MI", 4.42), ("VIDA", 4.58)]]),
       (4.82, 6.0, 1480, [[("PASÓ", 4.82), ("ANTE", 5.12)], [("MIS", 5.3), ("OJOS…", 5.46)]]),
       (6.3, 7.5, 390, [[("Y", 6.3), ("EN", 6.43), ("CADA", 6.6)], [("ESCENA…", 6.84)]]), (7.5, DUR + 1, 400, [[("SALÍAS", 7.5), ("TÚ", 8.02)]])]
@@ -55,11 +55,13 @@ def audio(ruta):
             s = y[(k - 1) * p:k * p]; y[k * p:(k + 1) * p] = .994 * (br * s + (1 - br) * np.roll(s, 1))
         return y * np.exp(-seg(d)[:len(y)] * 2.2) * np.minimum(1, seg(d)[:len(y)] / .002)
     motor = sum(np.sin(2 * np.pi * 92 * k * T + .6 * np.sin(2 * np.pi * 11 * T)) / k for k in range(1, 7)); o += .055 * motor * env([(0, 1), (1.2, 1), (1.84, .4), (1.86, .10), (3.02, .08), (3.05, .35), (4.4, 0), (DUR, 0)])
-    o += banda(250, 2400) * env([(0, .035), (1.1, .04), (1.5, .13), (1.84, .13), (1.86, .035), (2.68, .035), (3.04, .10), (4.2, .09), (5.4, .13), (5.72, .13), (5.88, 0), (DUR, 0)]) * (1 + .25 * np.sin(T * 7))
+    o += banda(250, 2400) * env([(0, .035), (1.1, .04), (1.5, .13), (1.84, .13), (2.0, .12), (2.12, .03), (2.5, .03), (3.04, .10), (4.2, .09), (5.4, .13), (5.72, .13), (5.88, 0), (DUR, 0)]) * (1 + .25 * np.sin(T * 7))
     for k, (m, t0) in enumerate(((60, 0), (64, .15), (67, .3), (72, .45), (67, .6), (64, .75), (65, .9), (69, 1.05))): pon(mus, t0, cuerda(m, .8), .30)
     e = seg(.7); pon(o, 1.12, banda(400, 5000, len(e)) * np.sin(np.pi * e / .7) ** 2, .16)
-    for j in range(24): u = (j / 24) ** .8; e = seg(.05); pon(o, 1.93 + .74 * u, np.sin(2 * np.pi * (170 + 160 * u) * e + 3 * np.sin(2 * np.pi * 61 * e)) * np.exp(-e * 60), .10 + .16 * u)       # crujido
-    e = seg(.6); pon(o, 2.70, banda(700, 9000, len(e)) * np.exp(-e * 40), .42); pon(o, 2.70, np.sin(2 * np.pi * (900 * np.exp(-e * 9) + 120) * e) * np.exp(-e * 9), .45); pon(o, 2.70, cuerda(43, .6), .8)
+    e = seg(.45); pon(o, 1.84, banda(300, 3500, len(e)) * np.sin(np.pi * e / .45) ** 2, .16); pon(o, 1.98, np.sin(2 * np.pi * (75 * e + 4 * (1 - np.exp(-e * 22)))) * np.exp(-e * 12), .7); pon(o, 1.98, banda(150, 1800, len(e)) * np.exp(-e * 20), .30)      # se abre
+    for j, m in enumerate((67, 72, 76)): pon(mus, 2.06 + j * .09, cuerda(m, .5), .4)
+    e = seg(.5); pon(o, 2.40, banda(1200, 9000, len(e)) * (.45 + .55 * (np.sin(2 * np.pi * (38 * e + 40 * e * e)) > 0)) * np.minimum(1, e / .08) * np.exp(-np.maximum(0, e - .15) * 9), .30)      # rasgadura
+    e = seg(.6); pon(o, 2.52, np.sin(2 * np.pi * (700 * np.exp(-e * 9) + 110) * e) * np.exp(-e * 9), .35); pon(o, 2.52, cuerda(43, .6), .7)
     e = seg(2.45); f = 1250 * np.exp(-e * .55); pon(o, 3.12, np.sin(2 * np.pi * np.cumsum(f + 14 * np.sin(2 * np.pi * 7 * e)) / SR) * np.minimum(1, e / .2) * np.minimum(1, (2.45 - e) / .4), .045)       # silbido de caída
     for j in range(8): e = seg(.10); pon(o, 3.1 + j * .31, banda(200, 900, len(e)) * np.sin(np.pi * e / .1), .06)   # tela
     e = seg(.5); pon(o, T4, np.sin(2 * np.pi * (58 * e + 3 * (1 - np.exp(-e * 25)))) * np.exp(-e * 11), .95); pon(o, T4, banda(100, 1600, len(e)) * np.exp(-e * 22), .22); pon(o, 6.05, np.sin(2 * np.pi * 70 * e) * np.exp(-e * 18), .4)
