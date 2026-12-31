@@ -9,7 +9,13 @@ El objetivo es aprender de vídeos de otros canales para inspirar episodios prop
 
 ## 1. Medir
 
-Usa una carpeta de salida nueva, fuera del repositorio. Hacen falta `ffmpeg`, `numpy` y `pillow`; para la voz, `faster-whisper` (instálalo en un entorno virtual si falta).
+Usa una carpeta de salida nueva, fuera del repositorio. Hacen falta `ffmpeg`, `numpy` y `pillow`; para la voz, `openai-whisper`. Si falta, créalo en un entorno virtual y usa ese Python (ocupa unos 9 GB y tarda 1-2 minutos; ejecútalo en segundo plano y ve mirando las láminas con `--sin-voz`):
+
+```bash
+python3 -m venv /tmp/voz && /tmp/voz/bin/pip install -q openai-whisper numpy pillow
+```
+
+El modelo se descarga de `openaipublic.azureedge.net`; en este entorno, los modelos de Hugging Face están bloqueados. Análisis completo:
 
 ```bash
 python3 .claude/skills/analizar-video/scripts/analizar.py VIDEO SALIDA

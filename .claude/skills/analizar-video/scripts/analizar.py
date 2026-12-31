@@ -86,8 +86,10 @@ def medir(video, inf):
         vec = np.r_[mov[max(1, i - r):i], mov[i + 1:i + r + 1]]
         base = float(np.median(vec)) if len(vec) else 0.0
         # umbral relativo al contraste: en vídeos oscuros un corte mueve menos la media
-        contraste = max(float(mini[i - 1].std()), float(mini[i].std()), 8.0)
-        if mov[i] > max(5, .28 * contraste) and mov[i] > 4 * base + 2 and hist[i] > .05:
+        s1, s2 = float(mini[i - 1].std()), float(mini[i].std())
+        # si la pantalla se vacía o se llena de golpe, basta con menos movimiento
+        vacia = min(s1, s2) < .5 * max(s1, s2)
+        if mov[i] > max(5, (.15 if vacia else .28) * max(s1, s2)) and mov[i] > 4 * base + 2 and hist[i] > .05:
             if not cortes or i - cortes[-1] > 2:
                 cortes.append(i)
     return mov, cortes, mini
@@ -127,6 +129,17 @@ def audio(video):
 
 
 def transcribir(video, modelo):
+    try:
+        import whisper  # openai-whisper
+        d = whisper.load_model(modelo, device="cpu").transcribe(video, word_timestamps=True, fp16=False)
+        return {"idioma": d["language"], "frases": [
+            {"ini": round(float(f["start"]), 2), "fin": round(float(f["end"]), 2), "texto": f["text"].strip(),
+             "palabras": [[round(float(p["start"]), 2), p["word"].strip()] for p in f.get("words", [])]}
+            for f in d["segments"]]}
+    except ImportError:
+        pass
+    except Exception as e:
+        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
     try:
         from faster_whisper import WhisperModel
         segs, i = WhisperModel(modelo, device="cpu", compute_type="int8").transcribe(video, word_timestamps=True)
