@@ -1,4 +1,5 @@
-"""Textos, parpadeos y sonido sintetizado. Uso: montaje.py FOTOGRAMAS SALIDA.mp4 FUENTE.ttf"""
+"""Textos, parpadeos y sonido sintetizado. Uso: montaje.py FOTOGRAMAS SALIDA.mp4 FUENTE.ttf
+Antes: escena.py FOTOGRAMAS --rango 0:435 --ancho 576 --muestras 12. Fuente usada: Inter-ExtraBold.otf"""
 import os, subprocess, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
